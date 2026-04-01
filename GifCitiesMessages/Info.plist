@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Required: identifies this as an iMessage App Extension -->
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key>
+        <string>com.apple.message-payload-provider</string>
+        <key>NSExtensionPrincipalClass</key>
+        <string>$(PRODUCT_MODULE_NAME).MessagesViewController</string>
+        <key>NSExtensionAttributes</key>
+        <dict>
+            <key>IntentsSupported</key>
+            <array/>
+        </dict>
+    </dict>
+
+    <!--
+        Xcode will merge its generated keys (CFBundleIdentifier, etc.) with
+        this file. You do NOT need to duplicate those here.
+
+        NOTE: If Xcode already created an Info.plist for the extension target,
+        add only the NSExtension dictionary above to that file instead of
+        replacing it entirely.
+    -->
+</dict>
+</plist>
