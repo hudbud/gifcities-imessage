@@ -1,4 +1,5 @@
-# Xcode
+# Xcode (project is generated — run `xcodegen generate`)
+*.xcodeproj
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 *.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist

@@ -41,7 +41,7 @@ class MessagesViewController: MSMessagesAppViewController {
 
     private func embedGifSearchView() {
         let searchView = GifSearchView { [weak self] item in
-            self?.sendGif(item)
+            await self?.sendGif(item)
         }
 
         let hc = UIHostingController(rootView: searchView)
@@ -62,27 +62,29 @@ class MessagesViewController: MSMessagesAppViewController {
     }
 
     /// Downloads the selected GIF and inserts it into the active conversation.
-    private func sendGif(_ item: GifItem) {
+    /// Returns once the attachment has been inserted (or on failure), so the
+    /// caller can clear its "Sending…" state.
+    private func sendGif(_ item: GifItem) async {
         guard let conversation = activeConversation else {
             print("[GifCities] No active conversation.")
             return
         }
 
-        Task {
-            do {
-                let fileURL = try await downloadGIF(item)
-                await MainActor.run {
-                    conversation.insertAttachment(fileURL, withAlternateFilename: "\(item.id).gif") { error in
-                        if let error {
-                            print("[GifCities] insertAttachment error: \(error)")
-                        }
-                        // Clean up the temp file.
-                        try? FileManager.default.removeItem(at: fileURL)
+        do {
+            let fileURL = try await downloadGIF(item)
+            defer { try? FileManager.default.removeItem(at: fileURL) }
+
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                conversation.insertAttachment(fileURL, withAlternateFilename: "\(item.id).gif") { error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume()
                     }
                 }
-            } catch {
-                print("[GifCities] Failed to download GIF: \(error)")
             }
+        } catch {
+            print("[GifCities] Failed to send GIF: \(error)")
         }
     }
 

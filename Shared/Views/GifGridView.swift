@@ -25,24 +25,9 @@ private struct GifCell: View {
     let item: GifItem
 
     var body: some View {
-        AsyncImage(url: item.gifURL) { phase in
-            switch phase {
-            case .empty:
-                Color.gray.opacity(0.2)
-                    .overlay(ProgressView().scaleEffect(0.6))
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFit()
-            case .failure:
-                Color.gray.opacity(0.2)
-                    .overlay(Image(systemName: "photo").foregroundColor(.secondary))
-            @unknown default:
-                Color.gray.opacity(0.2)
-            }
-        }
-        .frame(minWidth: 80, minHeight: 60)
-        .cornerRadius(4)
-        .clipped()
+        AnimatedGifView(url: item.gifURL)
+            .frame(minWidth: 80, minHeight: 60)
+            .cornerRadius(4)
+            .clipped()
     }
 }

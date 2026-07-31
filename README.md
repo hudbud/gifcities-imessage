@@ -6,7 +6,8 @@ An iOS iMessage app extension for browsing and sending animated GIFs from [GifCi
 
 - Browse GIFs from GifCities without leaving iMessage
 - Search by keyword
-- Paginated results (200 GIFs per page, load more on demand)
+- Animated GIF previews in the grid (ImageIO-based, no extra dependencies)
+- Paginated results (50 GIFs per page, load more on demand)
 - Tap any GIF to send it as an animated attachment in the conversation
 - In-memory result caching and basic rate limiting
 
@@ -19,22 +20,28 @@ An iOS iMessage app extension for browsing and sending animated GIFs from [GifCi
 ## Project Structure
 
 ```
+project.yml            XcodeGen spec — generates GifCities.xcodeproj
 GifCitiesApp/          Container app (placeholder + About screen)
 GifCitiesMessages/     iMessage App Extension
 Shared/
   Models/              GifItem data model
   Services/            GifCitiesService — search, parsing, caching
-  Views/               GifSearchView, GifGridView (SwiftUI)
+  Views/               GifSearchView, GifGridView, AnimatedGifView (SwiftUI)
+Tools/livecheck/       macOS CLI harness — tests the live service without Xcode
 ```
 
 ## Setup
 
-See [SETUP.md](SETUP.md) for the full step-by-step Xcode setup guide, including how to:
+The Xcode project is generated — no manual target wiring:
 
-- Create the Xcode project and add the iMessage Extension target
-- Wire up the Shared source files to both targets
-- Add the SwiftSoup dependency via Swift Package Manager
-- Run and test in the Simulator and on a real device
+```bash
+brew install xcodegen
+xcodegen generate
+open GifCities.xcodeproj
+```
+
+See [SETUP.md](SETUP.md) for running in the Simulator / on device, signing,
+and how to verify the GifCities backend without Xcode (`Tools/livecheck`).
 
 ## Dependencies
 
