@@ -61,13 +61,14 @@ class MessagesViewController: MSMessagesAppViewController {
         hc.didMove(toParent: self)
     }
 
-    /// Downloads the selected GIF and inserts it into the active conversation.
-    /// Returns once the attachment has been inserted (or on failure), so the
-    /// caller can clear its "Sending…" state.
-    private func sendGif(_ item: GifItem) async {
+    /// Downloads the selected GIF and stages it as the message's attachment
+    /// (replacing whatever attachment, if any, is already staged — the
+    /// Messages composer only holds one at a time). Returns once the
+    /// attachment has been inserted, so the caller can clear its "Sending…"
+    /// state. Returns an error message on failure, or `nil` on success.
+    private func sendGif(_ item: GifItem) async -> String? {
         guard let conversation = activeConversation else {
-            print("[GifCities] No active conversation.")
-            return
+            return "No active conversation to send to."
         }
 
         do {
@@ -83,8 +84,10 @@ class MessagesViewController: MSMessagesAppViewController {
                     }
                 }
             }
+            return nil
         } catch {
             print("[GifCities] Failed to send GIF: \(error)")
+            return error.localizedDescription
         }
     }
 
