@@ -1,163 +1,87 @@
-# GifCities — Xcode Setup Guide
+# GifCities — Setup Guide
 
-All Swift source files are ready. Follow these steps in Xcode to wire them together.
+The Xcode project is **generated** from [project.yml](project.yml) with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen) — no manual target wiring,
+no dragging files around.
 
----
+## Prerequisites
 
-## 1. Create the base Xcode project
+- macOS with **full Xcode 15+** installed (Command Line Tools alone are not
+  enough to build iOS apps)
+- Homebrew
 
-1. Open Xcode → **File → New → Project**
-2. Choose **iOS → App**, click Next
-3. Fill in:
-   - **Product Name**: `GifCities`
-   - **Interface**: SwiftUI
-   - **Language**: Swift
-   - **Bundle Identifier**: `com.yourname.gifcities` (replace with yours)
-   - **Minimum Deployments**: iOS 16.0
-4. Save the project **inside** this folder (`Gif cities app 2/`).
-   Xcode will create `GifCities/GifCities.xcodeproj` and a `GifCities/` source group.
+If `xcodebuild -version` complains about the developer directory, point it at
+Xcode:
 
----
-
-## 2. Replace the generated container-app files
-
-Xcode generates placeholder `ContentView.swift` and `GifCitiesApp.swift` files.
-Replace them with the ones from `GifCitiesApp/`:
-
-1. In Xcode's Project Navigator, delete the generated `ContentView.swift` and
-   `<AppName>App.swift` (move to Trash).
-2. Drag the three files from `GifCitiesApp/` into the app's source group:
-   - `GifCitiesApp.swift`
-   - `ContentView.swift`
-   - `AboutView.swift`
-3. When prompted, choose **Copy items if needed** and ensure the target checkbox
-   is set to the container app target.
-
----
-
-## 3. Add the iMessage Extension target
-
-1. **File → New → Target**
-2. Under iOS, choose **iMessage Extension**, click Next
-3. Fill in:
-   - **Product Name**: `GifCitiesMessages`
-   - **Bundle Identifier**: `com.yourname.gifcities.messages`
-     *(must be prefixed by the container app's bundle ID)*
-   - **Starting Point**: leave as default
-4. Click Finish. Xcode creates `GifCitiesMessages/` with a generated
-   `MessagesViewController.swift` and `Info.plist`.
-
-### Replace the generated MessagesViewController
-1. Delete Xcode's generated `MessagesViewController.swift` (move to Trash).
-2. Drag in `GifCitiesMessages/MessagesViewController.swift` from this folder.
-3. **Target membership**: ensure it is checked for `GifCitiesMessages` only.
-
-### Update the extension Info.plist
-Xcode generates its own `Info.plist` for the extension target. You only need to
-**add** the `NSExtension` dictionary if it isn't already present. Check that the
-plist contains:
-
-```xml
-<key>NSExtension</key>
-<dict>
-    <key>NSExtensionPointIdentifier</key>
-    <string>com.apple.message-payload-provider</string>
-    <key>NSExtensionPrincipalClass</key>
-    <string>$(PRODUCT_MODULE_NAME).MessagesViewController</string>
-    <key>NSExtensionAttributes</key>
-    <dict>
-        <key>IntentsSupported</key>
-        <array/>
-    </dict>
-</dict>
+```bash
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 ```
 
-Xcode's target template usually sets this correctly; just verify.
+## 1. Generate and open the project
 
----
+```bash
+brew install xcodegen
+xcodegen generate
+open GifCities.xcodeproj
+```
 
-## 4. Create the Shared group
+That's it. The spec creates both targets (`GifCities` app + `GifCitiesMessages`
+iMessage extension), gives both access to `Shared/`, adds the SwiftSoup
+package, embeds the extension, and writes both Info.plists.
 
-The `Shared/` files are used by **both** targets.
+The generated `.xcodeproj` is gitignored — regenerate any time `project.yml`
+or the file layout changes.
 
-1. In the Project Navigator, right-click on the project root → **New Group** →
-   name it `Shared`.
-2. Inside `Shared`, create three sub-groups: `Models`, `Services`, `Views`.
-3. Drag the files in:
+## 2. Bundle identifiers
 
-| File | Group |
-|------|-------|
-| `Shared/Models/GifItem.swift` | Shared → Models |
-| `Shared/Services/GifCitiesService.swift` | Shared → Services |
-| `Shared/Views/GifGridView.swift` | Shared → Views |
-| `Shared/Views/GifSearchView.swift` | Shared → Views |
+Defaults are set in `project.yml`:
 
-4. For **each** of these files, open the **File Inspector** (right panel) and
-   check **both** targets: `GifCities` and `GifCitiesMessages`.
+- App: `ai.lightsource.gifcities`
+- Extension: `ai.lightsource.gifcities.MessagesExtension` (must stay prefixed
+  by the app's bundle ID)
 
----
+Change the `bundleIdPrefix` / `PRODUCT_BUNDLE_IDENTIFIER` values there if you
+want a different scheme, then re-run `xcodegen generate`.
 
-## 5. Add SwiftSoup via Swift Package Manager
+## 3. Run in the Simulator
 
-SwiftSoup is used by `GifCitiesService` for HTML parsing.
+1. Select the **GifCitiesMessages** scheme and an iPhone simulator.
+2. Press **Run (⌘R)**. When Xcode asks which app to launch, choose **Messages**.
+3. In the Simulator's Messages app, open a conversation, tap the **⊕ (apps)**
+   button, and pick **GifCities** from the app drawer.
+4. Verify: the default "vintage" search loads, searching works, "Load More"
+   appends the next page, and tapping a GIF inserts it into the compose field.
 
-1. **File → Add Package Dependencies…**
-2. Enter the URL: `https://github.com/scinfu/SwiftSoup`
-3. Accept the default version (latest release), click **Add Package**.
-4. In the **Add to Target** sheet, check **both** `GifCities` and
-   `GifCitiesMessages`. Click **Add Package**.
+> Actual GIF *sending* only works on a **real device** — the Simulator can
+> populate the compose field but can't complete a send.
 
----
+## 4. Run on a real device
 
-## 6. Build settings to verify
+1. Set your **Development Team** on both targets (Signing & Capabilities), or
+   add it to `project.yml` (`DEVELOPMENT_TEAM` setting) so it survives
+   regeneration.
+2. Select your iPhone as the destination and run the `GifCitiesMessages`
+   scheme.
+3. Open Messages, pick a conversation, open the extension, tap a GIF, and send.
 
-| Setting | Value |
-|---------|-------|
-| Swift Language Version | Swift 5 (default) |
-| Minimum Deployments | iOS 16.0 |
-| Extension bundle ID prefix | must start with container bundle ID |
+## Verifying the GifCities backend (no Xcode needed)
 
----
+`Tools/livecheck` is a small macOS command-line harness that runs the *actual*
+shared service code against the live site — search, HTML parsing, pagination,
+and GIF download:
 
-## 7. Run and test in the Simulator
+```bash
+cd Tools/livecheck && swift run
+```
 
-1. In the Scheme selector, choose **GifCitiesMessages**.
-2. Press **Run (⌘R)**.
-3. Xcode asks which app to launch: choose **Messages**.
-4. In the Simulator's Messages app:
-   - Open an existing conversation (or start a new one).
-   - Tap the **⊕ (apps)** button in the message compose area.
-   - Scroll the app drawer to find **GifCities** and tap it.
-5. The extension opens. Verify:
-   - Default "vintage" GIF search loads automatically.
-   - Entering a query and tapping Search returns results.
-   - "Load More" fetches the next page.
-   - Tapping a GIF inserts the animated file into the conversation.
-   - The "GIFs from GifCities (Internet Archive)" footer is always visible.
+It only needs Command Line Tools. Run it any time results look wrong to tell
+"site changed its HTML" apart from an app bug. The shared sources are
+symlinked in, so it always tests exactly what the app ships.
 
-> **Note**: Actual GIF *sending* only works on a **real device** because the
-> Simulator cannot send messages. On the Simulator, `insertAttachment` will
-> visually populate the compose field but cannot complete the send.
+## Known assumptions
 
----
-
-## 8. Test on a real device
-
-1. Plug in your iPhone and select it as the run destination.
-2. Ensure you have a valid **Development Team** set on both targets (Xcode →
-   project → Signing & Capabilities).
-3. Run the `GifCitiesMessages` scheme.
-4. Open Messages, start a conversation with another number, and tap the extension.
-
----
-
-## Assumptions & things to double-check
-
-- **GifCities search URL**: `https://gifcities.org/search?q=QUERY&offset=0&page_size=200`
-  Verify this still works; the site may change layout.
-- **blob.gifcities.org**: GIF URLs use this CDN hostname. No App Transport
-  Security exceptions are needed (it's HTTPS).
-- **Default search term**: The app opens with `q=vintage`. Change the string
-  `"vintage"` in `GifSearchView.swift` (`committedQuery` initial value) if you
-  prefer a different default.
-- **Page size**: Confirmed as 200 from the GifCities HTML form hidden input.
+- Search endpoint: `https://gifcities.org/search?q=QUERY&offset=N&page_size=50`
+  (server-rendered HTML, verified working July 2026)
+- Result markup: `div.result > a > img`, GIFs hosted on `blob.gifcities.org`
+- Pagination: `#pagination span` containing "on page X of Y"
+- Default search term: `"vintage"` (`committedQuery` in `GifSearchView.swift`)

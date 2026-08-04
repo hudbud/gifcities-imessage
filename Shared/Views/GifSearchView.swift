@@ -3,8 +3,9 @@ import SwiftUI
 /// Main view for the iMessage extension: search bar + GIF grid + footer.
 struct GifSearchView: View {
     /// Called when the user taps a GIF cell. The caller is responsible for
-    /// downloading and inserting the GIF into the conversation.
-    let onSelect: (GifItem) -> Void
+    /// downloading and inserting the GIF into the conversation; the view shows
+    /// a "Sending…" overlay until the async call returns.
+    let onSelect: (GifItem) async -> Void
 
     @State private var query: String = ""
     @State private var committedQuery: String = "vintage"
@@ -137,11 +138,10 @@ struct GifSearchView: View {
     }
 
     private func handleSelect(_ item: GifItem) {
-        isSending = true
-        onSelect(item)
-        // isSending is cleared by the caller (MessagesViewController) via the
-        // resetSendingState callback — or after a short delay as fallback.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+        guard !isSending else { return }
+        Task {
+            isSending = true
+            await onSelect(item)
             isSending = false
         }
     }
@@ -157,18 +157,15 @@ struct GifSearchView: View {
         let page = reset ? 0 : currentPage + 1
 
         do {
-            async let newItems  = GifCitiesService.shared.search(query: query, page: page)
-            async let pages     = GifCitiesService.shared.totalPages(for: query)
-
-            let (results, total) = try await (newItems, pages)
+            let result = try await GifCitiesService.shared.search(query: query, page: page)
 
             if reset {
-                items = results
+                items = result.items
             } else {
-                items.append(contentsOf: results)
+                items.append(contentsOf: result.items)
             }
-            currentPage = page
-            totalPages  = total
+            currentPage = result.page
+            totalPages  = result.totalPages
         } catch {
             errorMessage = error.localizedDescription
         }

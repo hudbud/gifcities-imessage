@@ -1,0 +1,77 @@
+# XcodeGen project spec — run `xcodegen generate` to produce GifCities.xcodeproj
+# https://github.com/yonaskolb/XcodeGen
+name: GifCities
+
+options:
+  # Change this prefix to match your Apple Developer team's identifier scheme.
+  bundleIdPrefix: ai.lightsource
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  SwiftSoup:
+    url: https://github.com/scinfu/SwiftSoup
+    from: 2.6.0
+
+targets:
+  GifCities:
+    type: application
+    platform: iOS
+    sources:
+      - GifCitiesApp
+      - Shared
+    dependencies:
+      - package: SwiftSoup
+      - target: GifCitiesMessages
+    info:
+      path: GifCitiesApp/Info.plist
+      properties:
+        CFBundleDisplayName: GifCities
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.lightsource.gifcities
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  GifCitiesMessages:
+    type: app-extension.messages
+    platform: iOS
+    sources:
+      - GifCitiesMessages
+      - Shared
+    dependencies:
+      - package: SwiftSoup
+    info:
+      path: GifCitiesMessages/Info.plist
+      properties:
+        CFBundleDisplayName: GifCities
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.message-payload-provider
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MessagesViewController
+          NSExtensionAttributes:
+            IntentsSupported: []
+    settings:
+      base:
+        # Must be prefixed by the container app's bundle identifier.
+        PRODUCT_BUNDLE_IDENTIFIER: ai.lightsource.gifcities.MessagesExtension
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+schemes:
+  GifCitiesMessages:
+    build:
+      targets:
+        GifCitiesMessages: all
+        GifCities: all
+    run:
+      # Launch Messages and attach to the extension.
+      askForAppToLaunch: true
+      launchAutomaticallySubstyle: 2
+  GifCities:
+    build:
+      targets:
+        GifCities: all
