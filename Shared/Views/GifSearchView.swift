@@ -4,8 +4,9 @@ import SwiftUI
 struct GifSearchView: View {
     /// Called when the user taps a GIF cell. The caller is responsible for
     /// downloading and inserting the GIF into the conversation; the view shows
-    /// a "Sending…" overlay until the async call returns.
-    let onSelect: (GifItem) async -> Void
+    /// a "Sending…" overlay until the async call returns. Returns an error
+    /// message to display, or `nil` on success.
+    let onSelect: (GifItem) async -> String?
 
     @State private var query: String = ""
     @State private var committedQuery: String = "vintage"
@@ -15,14 +16,18 @@ struct GifSearchView: View {
     @State private var currentPage: Int = 0
     @State private var totalPages: Int = 1
     @State private var isSending: Bool = false
+    @State private var sendErrorMessage: String? = nil
 
     private var hasMore: Bool { currentPage + 1 < totalPages }
 
     var body: some View {
         VStack(spacing: 0) {
-            searchBar
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
+            NativeSearchBar(
+                text: $query,
+                placeholder: "Search GifCities…",
+                onSearchButtonTapped: commitSearch
+            )
+            .padding(.horizontal, 4)
 
             Divider()
 
@@ -46,24 +51,28 @@ struct GifSearchView: View {
         .task {
             await performSearch(query: committedQuery, reset: true)
         }
+        .task(id: query) {
+            let trimmed = query.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty, trimmed != committedQuery else { return }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled else { return }
+            commitSearch()
+        }
+        .alert(
+            "Couldn't Send GIF",
+            isPresented: Binding(
+                get: { sendErrorMessage != nil },
+                set: { if !$0 { sendErrorMessage = nil } }
+            ),
+            presenting: sendErrorMessage
+        ) { _ in
+            Button("OK") { sendErrorMessage = nil }
+        } message: { message in
+            Text(message)
+        }
     }
 
     // MARK: - Subviews
-
-    private var searchBar: some View {
-        HStack {
-            TextField("Search GifCities…", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-                .onSubmit { commitSearch() }
-
-            Button("Search") { commitSearch() }
-                .buttonStyle(.borderedProminent)
-                .disabled(query.trimmingCharacters(in: .whitespaces).isEmpty || isLoading)
-        }
-    }
 
     private var loadingView: some View {
         VStack {
@@ -141,7 +150,7 @@ struct GifSearchView: View {
         guard !isSending else { return }
         Task {
             isSending = true
-            await onSelect(item)
+            sendErrorMessage = await onSelect(item)
             isSending = false
         }
     }
